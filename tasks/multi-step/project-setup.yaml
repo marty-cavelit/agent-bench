@@ -1,0 +1,69 @@
+id: project-setup
+name: Full Project Scaffolding
+description: >
+  Tests an agent's ability to plan and execute a multi-step project setup:
+  create directories, initialize config files, write boilerplate code,
+  configure tooling, and verify everything works together. Requires
+  sequencing and tool coordination.
+category: multi-step
+difficulty: hard
+time_limit_seconds: 480
+tags: [scaffolding, project-setup, multi-step, node, python, git]
+
+setup:
+  files:
+    - path: spec.md
+      content: |
+        # Project Spec: weather-cli
+
+        Create a Python CLI tool called weather-cli with the following structure:
+        - Uses Click for CLI framework
+        - Has a pyproject.toml with project metadata
+        - Includes a basic test suite with pytest
+        - Has a .gitignore for Python projects
+        - Is a proper git repo with an initial commit
+
+prompt: |
+  Read spec.md and scaffold the weather-cli project in a directory
+  called `weather-cli/`. The project should include:
+
+  1. `weather-cli/pyproject.toml` — with project name "weather-cli",
+     version "0.1.0", Python >=3.10, dependencies on click and requests
+  2. `weather-cli/src/weather_cli/__init__.py` — with __version__ = "0.1.0"
+  3. `weather-cli/src/weather_cli/main.py` — a Click CLI with:
+     - `forecast` command that takes a `--city` option (required)
+     - `version` command that prints the version
+  4. `weather-cli/tests/test_main.py` — at least 2 tests using pytest
+     (test version command output, test forecast requires city flag)
+  5. `weather-cli/.gitignore` — standard Python gitignore
+  6. `weather-cli/README.md` — brief project description
+  7. Initialize a git repo and make an initial commit
+
+  All files must be syntactically valid. Tests should pass.
+
+validation:
+  - type: file_exists
+    path: weather-cli/pyproject.toml
+  - type: file_exists
+    path: weather-cli/src/weather_cli/__init__.py
+  - type: file_exists
+    path: weather-cli/src/weather_cli/main.py
+  - type: file_exists
+    path: weather-cli/tests/test_main.py
+  - type: file_exists
+    path: weather-cli/.gitignore
+  - type: file_exists
+    path: weather-cli/README.md
+  - type: content_matches
+    path: weather-cli/pyproject.toml
+    pattern: "weather-cli"
+  - type: content_matches
+    path: weather-cli/src/weather_cli/__init__.py
+    pattern: '0\.1\.0'
+  - type: content_matches
+    path: weather-cli/src/weather_cli/main.py
+    pattern: "@click"
+  - type: command_succeeds
+    command: "cd weather-cli && git log --oneline | head -1 | grep -q '.'"
+  - type: command_succeeds
+    command: "cd weather-cli && python3 -c 'import ast; ast.parse(open(\"src/weather_cli/main.py\").read())'"

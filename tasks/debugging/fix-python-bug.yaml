@@ -1,0 +1,132 @@
+id: fix-python-bug
+name: Debug a Broken Python Module
+description: >
+  Tests an agent's ability to read error messages, trace through code,
+  identify bugs (logic error, off-by-one, incorrect exception handling),
+  and apply targeted fixes without rewriting the entire module.
+category: debugging
+difficulty: medium
+time_limit_seconds: 300
+tags: [python, debugging, bug-fix, testing, error-handling]
+
+setup:
+  files:
+    - path: inventory.py
+      content: |
+        """Inventory management module with several bugs."""
+
+        class InventoryManager:
+            def __init__(self):
+                self.items = {}
+
+            def add_item(self, name, quantity, price):
+                """Add item or update quantity if it exists."""
+                if name in self.items:
+                    self.items[name]["quantity"] += quantity
+                else:
+                    self.items[name] = {"quantity": quantity, "price": price}
+
+            def remove_item(self, name, quantity):
+                """Remove quantity of an item. Remove entirely if quantity reaches 0."""
+                if name not in self.items:
+                    raise KeyError(f"Item '{name}' not found")
+                self.items[name]["quantity"] -= quantity
+                if self.items[name]["quantity"] < 0:
+                    del self.items[name]
+
+            def get_total_value(self):
+                """Calculate total inventory value."""
+                total = 0
+                for item in self.items:
+                    total += self.items[item]["quantity"] * self.items[item]["price"]
+                return round(total, 2)
+
+            def get_items_below_threshold(self, threshold):
+                """Return items with quantity below threshold."""
+                result = []
+                for name, data in self.items.items():
+                    if data["quantity"] < threshold:
+                        result.append(name)
+                return result
+
+            def apply_discount(self, category_prefix, discount_pct):
+                """Apply percentage discount to items whose name starts with prefix."""
+                if discount_pct < 0 or discount_pct > 1:
+                    raise ValueError("Discount must be between 0 and 1")
+                for name in self.items:
+                    if name.startswith(category_prefix):
+                        self.items[name]["price"] *= discount_pct
+
+            def transfer_item(self, other_inventory, name, quantity):
+                """Transfer quantity of an item to another inventory."""
+                self.remove_item(name, quantity)
+                other_inventory.add_item(name, quantity, self.items[name]["price"])
+
+    - path: test_inventory.py
+      content: |
+        """Tests that expose the bugs in inventory.py."""
+        from inventory import InventoryManager
+
+        def test_remove_to_zero():
+            """Removing exact quantity should delete the item."""
+            mgr = InventoryManager()
+            mgr.add_item("widget", 5, 10.00)
+            mgr.remove_item("widget", 5)
+            assert "widget" not in mgr.items, "Item should be removed when quantity reaches 0"
+
+        def test_remove_negative_guard():
+            """Should raise ValueError when trying to remove more than available."""
+            mgr = InventoryManager()
+            mgr.add_item("widget", 3, 10.00)
+            try:
+                mgr.remove_item("widget", 5)
+                assert False, "Should have raised ValueError"
+            except ValueError:
+                pass
+
+        def test_apply_discount_correct():
+            """apply_discount(prefix, 0.2) should reduce price by 20%, not set to 20%."""
+            mgr = InventoryManager()
+            mgr.add_item("electronics-tv", 1, 500.00)
+            mgr.apply_discount("electronics", 0.2)
+            assert mgr.items["electronics-tv"]["price"] == 400.00, \
+                f"Expected 400.00, got {mgr.items['electronics-tv']['price']}"
+
+        def test_transfer_item():
+            """Transfer should work even though source no longer has the item at full qty."""
+            src = InventoryManager()
+            dst = InventoryManager()
+            src.add_item("gadget", 10, 25.00)
+            src.transfer_item(dst, "gadget", 3)
+            assert src.items["gadget"]["quantity"] == 7
+            assert dst.items["gadget"]["quantity"] == 3
+            assert dst.items["gadget"]["price"] == 25.00
+
+        if __name__ == "__main__":
+            tests = [test_remove_to_zero, test_remove_negative_guard,
+                     test_apply_discount_correct, test_transfer_item]
+            for test in tests:
+                try:
+                    test()
+                    print(f"  PASS: {test.__name__}")
+                except Exception as e:
+                    print(f"  FAIL: {test.__name__}: {e}")
+
+prompt: |
+  There's a Python module inventory.py with several bugs. The test file
+  test_inventory.py contains 4 tests that all fail.
+
+  Fix the bugs in inventory.py so that all 4 tests pass. Do NOT modify
+  test_inventory.py. Run the tests to verify your fixes.
+
+  Bugs to find:
+  1. remove_item doesn't handle removing exact quantity correctly
+  2. remove_item allows negative inventory instead of raising ValueError
+  3. apply_discount applies the discount percentage incorrectly
+  4. transfer_item fails because it accesses source item after removal
+
+validation:
+  - type: file_exists
+    path: inventory.py
+  - type: command_succeeds
+    command: "cd $TASK_DIR && python3 test_inventory.py 2>&1 | grep -c 'PASS' | grep -q '4'"

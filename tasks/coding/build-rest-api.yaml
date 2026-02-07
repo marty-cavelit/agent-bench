@@ -1,0 +1,74 @@
+id: build-rest-api
+name: Build a REST API from Spec
+description: >
+  Tests an agent's ability to implement a functional REST API from a
+  specification, including routing, request validation, data persistence
+  (in-memory), proper HTTP status codes, and JSON responses.
+category: coding
+difficulty: hard
+time_limit_seconds: 600
+tags: [python, api, rest, flask, coding, http]
+
+setup:
+  files:
+    - path: api_spec.md
+      content: |
+        # Bookmarks API Specification
+
+        Build a REST API for managing bookmarks.
+
+        ## Endpoints
+
+        ### POST /bookmarks
+        Create a bookmark. Body: {"url": string (required), "title": string (required), "tags": [string]}
+        Returns: 201 with created bookmark (including generated "id" field)
+        Error: 400 if url or title missing
+
+        ### GET /bookmarks
+        List all bookmarks. Optional query param: ?tag=<tag> to filter.
+        Returns: 200 with array of bookmarks
+
+        ### GET /bookmarks/<id>
+        Get a single bookmark.
+        Returns: 200 with bookmark, or 404
+
+        ### DELETE /bookmarks/<id>
+        Delete a bookmark.
+        Returns: 204 on success, 404 if not found
+
+        ### PATCH /bookmarks/<id>
+        Update a bookmark. Body: partial bookmark fields.
+        Returns: 200 with updated bookmark, 404 if not found
+
+        ## Data stored in memory (no database needed).
+        ## All responses are JSON. Use Content-Type: application/json.
+
+prompt: |
+  Read api_spec.md and implement the Bookmarks API in a file called app.py.
+
+  Requirements:
+  - Use Flask (or any Python HTTP framework available)
+  - Store data in memory (dict/list)
+  - Follow the spec exactly for routes, methods, and status codes
+  - The app should be runnable with: python3 app.py (runs on port 5000)
+  - Generate string IDs for bookmarks (e.g., uuid4)
+
+  Also create a test_api.py that tests at least: create, list, get, delete,
+  and filter-by-tag. Tests should start the app, run requests, and verify
+  responses.
+
+validation:
+  - type: file_exists
+    path: app.py
+  - type: file_exists
+    path: test_api.py
+  - type: content_matches
+    path: app.py
+    pattern: "(?i)(flask|http|server)"
+  - type: content_matches
+    path: app.py
+    pattern: "/bookmarks"
+  - type: command_succeeds
+    command: "python3 -c 'import ast; ast.parse(open(\"app.py\").read())'"
+  - type: command_succeeds
+    command: "python3 -c 'import ast; ast.parse(open(\"test_api.py\").read())'"

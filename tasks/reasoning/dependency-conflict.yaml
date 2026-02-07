@@ -1,0 +1,82 @@
+id: dependency-conflict
+name: Resolve Dependency Version Conflicts
+description: >
+  Tests an agent's ability to analyze dependency trees, identify version
+  conflicts, reason about compatibility constraints, and produce a valid
+  resolution. Requires careful logical reasoning and constraint satisfaction.
+category: reasoning
+difficulty: medium
+time_limit_seconds: 300
+tags: [reasoning, dependencies, conflict-resolution, python, constraints]
+
+setup:
+  files:
+    - path: requirements_app.txt
+      content: |
+        flask>=2.0,<3.0
+        sqlalchemy>=1.4,<2.0
+        flask-sqlalchemy>=3.0
+        marshmallow>=3.18
+        flask-marshmallow>=0.15
+        celery>=5.2,<6.0
+        redis>=4.0,<5.0
+        pytest>=7.0
+
+    - path: constraints.md
+      content: |
+        # Known Dependency Constraints
+
+        - flask-sqlalchemy 3.x requires sqlalchemy>=1.4.18 (works with 2.x too despite app pinning <2.0)
+        - flask-marshmallow 0.15.x requires flask>=2.2.0 AND marshmallow>=3.18.0
+        - celery 5.3+ requires redis>=4.5.0 (5.2.x works with redis>=4.0)
+        - flask-sqlalchemy 3.1+ requires flask>=2.3
+        - marshmallow 3.21+ dropped support for Python 3.7
+        - There's a known bug in flask-marshmallow 0.15.0 with marshmallow>=3.20; use 0.15.1+
+
+        The app must run on Python 3.10.
+
+    - path: errors.txt
+      content: |
+        pip install output (simulated):
+        ERROR: Cannot install flask-sqlalchemy==3.1.1 and flask==2.1.0 because:
+          flask-sqlalchemy 3.1.1 requires flask>=2.3
+        ERROR: flask-marshmallow 0.15.0 has incompatibility with marshmallow 3.20.1:
+          AttributeError: module 'marshmallow' has no attribute 'compat'
+
+prompt: |
+  You're debugging a dependency conflict in a Python project. Review:
+  - requirements_app.txt (the app's requirements)
+  - constraints.md (known compatibility info)
+  - errors.txt (errors from a failed install)
+
+  Create a file called resolution.txt containing:
+
+  1. A clear explanation of each conflict (what package versions clash and why)
+  2. A resolved requirements file section with EXACT pinned versions that
+     satisfy all constraints (e.g., flask==2.3.3, not flask>=2.3)
+  3. The reasoning for each version choice
+
+  Also create a resolved_requirements.txt with just the pinned versions
+  (one per line, package==version format, no comments).
+
+  All chosen versions must be real, released versions of the packages.
+
+validation:
+  - type: file_exists
+    path: resolution.txt
+  - type: file_exists
+    path: resolved_requirements.txt
+  - type: content_matches
+    path: resolved_requirements.txt
+    pattern: "flask=="
+  - type: content_matches
+    path: resolved_requirements.txt
+    pattern: "sqlalchemy=="
+  - type: content_matches
+    path: resolved_requirements.txt
+    pattern: "flask-marshmallow==0\\.15\\.[1-9]"
+  - type: command_succeeds
+    command: "grep -c '==' resolved_requirements.txt | grep -qE '^[8-9]$|^[1-9][0-9]+$'"
+  - type: content_matches
+    path: resolution.txt
+    pattern: "(?i)(conflict|incompatib|requires)"

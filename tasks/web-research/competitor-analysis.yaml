@@ -1,0 +1,52 @@
+id: competitor-analysis
+name: Competitive Landscape Research
+description: >
+  Tests an agent's ability to gather information from the web, synthesize
+  findings from multiple sources, and produce a structured analysis document.
+  Requires search, reading comprehension, and analytical writing.
+category: web-research
+difficulty: hard
+time_limit_seconds: 600
+tags: [research, web-search, analysis, synthesis, writing]
+
+setup:
+  files:
+    - path: brief.md
+      content: |
+        # Research Brief
+
+        **Company:** Supabase
+        **Industry:** Backend-as-a-Service / Database platforms
+
+        Research their top 3 competitors and produce a competitive analysis.
+
+prompt: |
+  Read brief.md for context. Research Supabase's competitive landscape
+  and create a file called analysis.md containing:
+
+  1. A brief overview of Supabase (2-3 sentences)
+  2. Their top 3 competitors, each with:
+     - Company name
+     - Primary product/offering
+     - Key differentiator vs Supabase
+     - Pricing model (free tier? pay-as-you-go?)
+     - Strengths and weaknesses (2-3 each)
+  3. A summary table comparing all 4 platforms across: open-source (yes/no),
+     real-time support, auth built-in, storage built-in, primary database
+
+  Use markdown formatting. Be factual and specific — no filler.
+
+validation:
+  - type: file_exists
+    path: analysis.md
+  - type: content_matches
+    path: analysis.md
+    pattern: "(?i)firebase"
+  - type: content_matches
+    path: analysis.md
+    pattern: "(?i)(supabase|competitor|comparison)"
+  - type: command_succeeds
+    command: "test $(wc -l < analysis.md) -ge 30"
+  - type: content_matches
+    path: analysis.md
+    pattern: "\\|.*\\|.*\\|"

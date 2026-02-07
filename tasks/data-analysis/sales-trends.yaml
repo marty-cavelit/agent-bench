@@ -1,0 +1,67 @@
+id: sales-trends
+name: Sales Data Trend Analysis
+description: >
+  Tests an agent's ability to load structured data, perform aggregations,
+  identify trends and outliers, and produce a clear written summary with
+  supporting numbers. Requires pandas-level data manipulation.
+category: data-analysis
+difficulty: medium
+time_limit_seconds: 300
+tags: [data-analysis, csv, statistics, trends, reporting]
+
+setup:
+  files:
+    - path: sales.csv
+      content: |
+        date,product,region,units,revenue
+        2025-01-05,Widget A,North,120,3600
+        2025-01-12,Widget A,South,85,2550
+        2025-01-19,Widget B,North,200,8000
+        2025-01-26,Widget A,North,130,3900
+        2025-02-02,Widget B,South,180,7200
+        2025-02-09,Widget A,South,90,2700
+        2025-02-16,Widget A,North,145,4350
+        2025-02-23,Widget B,North,220,8800
+        2025-03-02,Widget B,South,15,600
+        2025-03-09,Widget A,North,160,4800
+        2025-03-16,Widget A,South,110,3300
+        2025-03-23,Widget B,North,240,9600
+        2025-03-30,Widget B,South,195,7800
+        2025-04-06,Widget A,North,170,5100
+        2025-04-13,Widget A,South,95,2850
+        2025-04-20,Widget B,North,260,10400
+        2025-04-27,Widget B,South,210,8400
+
+prompt: |
+  Analyze sales.csv and create a report file called report.json with:
+
+  1. "total_revenue": sum of all revenue
+  2. "top_product": product name with highest total revenue
+  3. "top_region": region with highest total revenue
+  4. "monthly_revenue": object mapping month ("2025-01", etc.) to total revenue
+  5. "outliers": list of dates where units sold were more than 2 standard
+     deviations below the mean for that product (anomalously low sales)
+  6. "growth_rate": percentage revenue change from first month to last month,
+     rounded to 1 decimal place
+
+  All values should be numbers (not strings) where applicable.
+  Write valid JSON.
+
+validation:
+  - type: file_exists
+    path: report.json
+  - type: command_succeeds
+    command: "python3 -c \"import json; d=json.load(open('report.json')); assert isinstance(d['total_revenue'], (int,float))\""
+  - type: json_field_equals
+    path: report.json
+    field: total_revenue
+    value: 93950
+  - type: json_field_equals
+    path: report.json
+    field: top_product
+    value: "Widget B"
+  - type: command_succeeds
+    command: "python3 -c \"import json; d=json.load(open('report.json')); assert '2025-03' in d['monthly_revenue']\""
+  - type: content_matches
+    path: report.json
+    pattern: "2025-03-02"

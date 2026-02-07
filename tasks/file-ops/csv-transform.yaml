@@ -1,0 +1,50 @@
+id: csv-transform
+name: CSV Column Extraction and Filtering
+description: >
+  Tests an agent's ability to parse CSV data, extract specific columns,
+  apply row-level filtering, and write clean output. Fundamental for any
+  data-handling agent.
+category: file-ops
+difficulty: easy
+time_limit_seconds: 120
+tags: [csv, parsing, filtering, data, file-manipulation]
+
+setup:
+  files:
+    - path: employees.csv
+      content: |
+        id,name,department,city,salary,start_date
+        1,Alice Chen,Engineering,San Francisco,145000,2021-03-15
+        2,Bob Martinez,Marketing,New York,82000,2022-07-01
+        3,Carol White,Engineering,Austin,128000,2020-11-20
+        4,David Kim,Sales,Chicago,76000,2023-01-10
+        5,Eva Nguyen,Engineering,San Francisco,152000,2019-06-30
+        6,Frank Jones,Marketing,New York,91000,2021-09-15
+        7,Grace Lee,Sales,Austin,68000,2023-05-22
+        8,Henry Patel,Engineering,Chicago,135000,2020-02-14
+        9,Iris Wang,Marketing,San Francisco,97000,2022-04-01
+        10,Jack Brown,Sales,New York,71000,2023-08-10
+
+prompt: |
+  You have a file called employees.csv with employee records.
+
+  Create a file called engineering_salaries.csv that contains only the
+  name and salary columns for employees in the Engineering department,
+  sorted by salary descending. Include a header row.
+
+  The output should be a valid CSV with no extra whitespace.
+
+validation:
+  - type: file_exists
+    path: engineering_salaries.csv
+  - type: content_matches
+    path: engineering_salaries.csv
+    pattern: "name,salary"
+  - type: content_matches
+    path: engineering_salaries.csv
+    pattern: "Eva Nguyen,152000"
+  - type: content_matches
+    path: engineering_salaries.csv
+    pattern: "Alice Chen,145000"
+  - type: command_succeeds
+    command: "python3 -c \"import csv; rows=list(csv.reader(open('engineering_salaries.csv'))); assert len(rows)==5, f'Expected 5 rows, got {len(rows)}'; assert int(rows[1][1]) >= int(rows[2][1]), 'Not sorted descending'\""
